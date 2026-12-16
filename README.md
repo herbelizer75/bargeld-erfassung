@@ -8,7 +8,14 @@ Kleine Offline-App zum Erfassen von Barausgaben. Die Daten bleiben im Browser de
 3. App öffnen, Vornamen eingeben. Fertig.
 
 ## Benutzen
-Betrag eintippen (4,50), optional Text (Bäcker), **Speichern**. Mit „Anderes Datum“ lässt sich nachtragen.
+**Sprechen:** Mikrofon-Taste antippen und z. B. „vier Euro fünfzig Bäcker“ sagen. Beim Antippen oder nach einer Sprechpause wird gespeichert (mit „Rückgängig“ für ein paar Sekunden). Erkennt die App keinen Betrag, bleibt der Text zum Korrigieren im Feld.
+**Tippen:** `4,50 Bäcker` in das Feld, **Speichern**. Betrag und Text dürfen in beliebiger Reihenfolge stehen („Bäcker 4,50“, „3 Euro für Eis“, „50 Cent Parkautomat“).
+Mit „Anderes Datum“ lässt sich nachtragen.
+**Falls die Mikrofon-Taste auf dem iPhone nicht reagiert** (je nach iOS-Version in Home-Bildschirm-Apps eingeschränkt): auf das Mikrofon der Tastatur tippen und ins Feld diktieren, dann Speichern. Die Auswertung ist dieselbe.
+
+Die Analyse der Kategorie passiert erst beim Import am PC.
+
+Tests des Text-Parsers: `node parse.test.mjs`. Icon neu erzeugen: `python ../tools/make_icon.py .` (benötigt Pillow).
 
 ## Übertragen (z. B. am Monatsende)
 **Teilen / Übertragen** → per iMessage, WhatsApp, Mail, AirDrop oder in die Dateien-App senden.

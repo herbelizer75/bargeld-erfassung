@@ -5,7 +5,13 @@ body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.4 -apple-system,s
 #app{max-width:520px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom))}
 h1{font-size:1.5rem}
 input[type=text],input[type=date]{width:100%;font-size:18px;padding:14px;border:1px solid var(--line);border-radius:12px;background:transparent;color:inherit;margin:0 0 10px}
-#amount{font-size:34px;font-weight:600;text-align:center}
+.mic{display:flex;flex-direction:column;align-items:center;gap:6px;padding:22px 14px;background:var(--g);color:#fff;border-color:var(--g);font-weight:600;font-size:1.05rem;margin-bottom:12px}
+.mic.on{background:#c0392b;border-color:#c0392b;animation:pulse 1.1s infinite}
+@keyframes pulse{50%{opacity:.7}}
+#entry{font-size:20px}
+#preview{min-height:1.5em;margin:-2px 0 10px;text-align:center;color:var(--mut)}
+#preview.ok{color:var(--fg);font-weight:600}
+#hint button.undo{display:inline;width:auto;padding:2px 8px;margin:0 0 0 8px;border:0;text-decoration:underline;color:inherit}
 button{font:inherit;padding:14px;border-radius:12px;border:1px solid var(--line);background:transparent;color:inherit;width:100%;margin:0 0 10px}
 button.primary{background:var(--g);color:#fff;border-color:var(--g);font-weight:600}
 button.link{border:0;color:var(--mut);font-size:.85rem;text-decoration:underline;width:auto;padding:6px 0}

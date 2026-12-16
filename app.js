@@ -63,24 +63,99 @@ function hint(msg, err) { const h = $('hint'); h.textContent = msg; h.className 
 $('save-name').onclick = () => {
   const n = $('name').value.trim();
   if (!n) return;
-  state.person = n; save(); render(); $('amount').focus();
+  state.person = n; save(); render();
 };
 $('rename').onclick = () => {
   const n = prompt('Name', state.person);
   if (n && n.trim()) { state.person = n.trim(); save(); render(); }
 };
 
+let lastAdded = null;
+function addEntry(amount, text, date) {
+  const entry = { uid: uid(), date: date || today(), amount, text, created: new Date().toISOString(), sent: false };
+  state.entries.push(entry);
+  save();
+  viewMonth = entry.date.slice(0, 7);
+  lastAdded = entry.uid;
+  render();
+  return entry;
+}
+function showSaved(amount, text) {
+  const h = $('hint');
+  h.className = '';
+  h.textContent = `Gespeichert: ${eur(amount)}${text ? ' · ' + text : ''}`;
+  const undo = Object.assign(document.createElement('button'), { type: 'button', className: 'undo', textContent: 'Rückgängig' });
+  undo.onclick = () => { state.entries = state.entries.filter(x => x.uid !== lastAdded); save(); render(); hint('Entfernt.'); };
+  h.append(undo);
+}
+function updatePreview() {
+  const p = $('preview');
+  const v = $('entry').value.trim();
+  if (!v) { p.textContent = ''; p.className = ''; return; }
+  const r = parseSpoken(v);
+  if (r.amount === null) { p.textContent = 'Betrag fehlt – z. B. „4,50 Bäcker“'; p.className = ''; }
+  else { p.textContent = `${eur(r.amount)}${r.text ? ' · ' + r.text : ''}`; p.className = 'ok'; }
+}
+$('entry').addEventListener('input', updatePreview);
+
 $('form').onsubmit = ev => {
   ev.preventDefault();
-  const amount = parseAmount($('amount').value);
-  if (amount === null) { hint('Bitte einen Betrag eingeben, z. B. 4,50', true); $('amount').focus(); return; }
-  const date = $('date').value || today();
-  state.entries.push({ uid: uid(), date, amount, text: $('text').value.trim(), created: new Date().toISOString(), sent: false });
-  save();
-  $('amount').value = ''; $('text').value = ''; $('date').value = '';
-  viewMonth = date.slice(0, 7);
-  hint(`Gespeichert: ${eur(amount)}`);
-  render(); $('amount').focus();
+  const r = parseSpoken($('entry').value);
+  if (r.amount === null) { hint('Bitte einen Betrag nennen, z. B. 4,50 Bäcker', true); $('entry').focus(); return; }
+  addEntry(r.amount, r.text, $('date').value);
+  $('entry').value = ''; $('date').value = '';
+  updatePreview();
+  showSaved(r.amount, r.text);
+  $('entry').focus();
+};
+
+// Spracheingabe: Web Speech API (Safari). Fehlt sie, bleibt das Diktieren über die Tastatur.
+const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null;
+function stopListening() { $('mic').classList.remove('on'); $('mic-label').textContent = 'Sprechen'; rec = null; }
+function keyboardFallback(msg) {
+  hint(msg || 'Spracheingabe hier nicht verfügbar – tippe auf das Mikrofon deiner Tastatur und sprich.', true);
+  $('entry').focus();
+}
+$('mic').onclick = () => {
+  if (rec) { rec.stop(); return; }
+  if (!Recognition) { keyboardFallback(); return; }
+  rec = new Recognition();
+  rec.lang = 'de-DE';
+  rec.interimResults = true;
+  rec.maxAlternatives = 1;
+  let finalText = '';
+  rec.onstart = () => { hint(''); $('mic').classList.add('on'); $('mic-label').textContent = 'Ich höre zu … (tippen = fertig)'; };
+  rec.onresult = e => {
+    let text = '';
+    for (const res of e.results) text += res[0].transcript + ' ';
+    finalText = text.trim();
+    $('entry').value = finalText;
+    updatePreview();
+  };
+  rec.onerror = e => {
+    const denied = e.error === 'not-allowed' || e.error === 'service-not-allowed';
+    stopListening();
+    if (denied) keyboardFallback('Mikrofon nicht erlaubt – in den iPhone-Einstellungen freigeben oder die Tastatur-Diktierfunktion nutzen.');
+    else if (e.error !== 'aborted' && e.error !== 'no-speech') keyboardFallback('Das hat nicht geklappt. Bitte noch einmal oder tippen.');
+    else if (e.error === 'no-speech') hint('Nichts gehört – bitte noch einmal.', true);
+  };
+  rec.onend = () => {
+    const had = finalText;
+    stopListening();
+    if (!had) return;
+    const r = parseSpoken(had);
+    if (r.amount !== null) {
+      addEntry(r.amount, r.text);
+      $('entry').value = '';
+      updatePreview();
+      showSaved(r.amount, r.text);
+    } else {
+      hint('Betrag nicht erkannt – bitte korrigieren und „Speichern“.', true);
+      $('entry').focus();
+    }
+  };
+  try { rec.start(); } catch (e) { stopListening(); keyboardFallback(); }
 };
 
 function shiftMonth(delta) {
@@ -135,4 +210,3 @@ $('copy').onclick = async () => {
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 render();
-if (state.person) $('amount').focus();

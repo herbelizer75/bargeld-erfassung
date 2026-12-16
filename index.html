@@ -24,8 +24,12 @@
 
   <section id="main" hidden>
     <form id="form" autocomplete="off">
-      <input id="amount" type="text" inputmode="decimal" placeholder="Betrag" aria-label="Betrag in Euro" enterkeyhint="next">
-      <input id="text" type="text" placeholder="Wofür? (z. B. Bäcker)" aria-label="Wofür" enterkeyhint="done">
+      <button type="button" id="mic" class="mic" aria-label="Sprechen">
+        <svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path fill="currentColor" d="M12 15a4 4 0 0 0 4-4V6a4 4 0 0 0-8 0v5a4 4 0 0 0 4 4Zm6-4a1 1 0 1 0-2 0 4 4 0 0 1-8 0 1 1 0 1 0-2 0 6 6 0 0 0 5 5.91V19H9a1 1 0 1 0 0 2h6a1 1 0 1 0 0-2h-2v-2.09A6 6 0 0 0 18 11Z"/></svg>
+        <span id="mic-label">Sprechen</span>
+      </button>
+      <input id="entry" type="text" placeholder="oder tippen: 4,50 Bäcker" aria-label="Betrag und wofür" enterkeyhint="done" autocapitalize="sentences">
+      <p id="preview" aria-live="polite"></p>
       <details>
         <summary>Anderes Datum</summary>
         <input id="date" type="date" aria-label="Datum">
@@ -51,6 +55,7 @@
     </div>
   </section>
 </main>
+<script src="parse.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
