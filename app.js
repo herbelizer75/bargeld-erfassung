@@ -6,9 +6,9 @@ const $ = id => document.getElementById(id);
 function load() {
   try {
     const d = JSON.parse(localStorage.getItem(KEY));
-    if (d && Array.isArray(d.entries)) return d;
+    if (d && Array.isArray(d.entries)) { if (!Array.isArray(d.exports)) d.exports = []; return d; }
   } catch (e) { /* leer oder defekt: neu beginnen */ }
-  return { person: '', entries: [] };
+  return { person: '', entries: [], exports: [] };
 }
 let state = load();
 const save = () => localStorage.setItem(KEY, JSON.stringify(state));
@@ -56,6 +56,8 @@ function render() {
   }
   const open = state.entries.filter(e => !e.sent).length;
   $('pending').textContent = open ? `${open} noch nicht übertragen` : 'Alles übertragen';
+  renderScope();
+  renderHistory();
 }
 
 function hint(msg, err) { const h = $('hint'); h.textContent = msg; h.className = err ? 'err' : ''; }
@@ -123,6 +125,7 @@ function updatePreview() {
 $('entry').addEventListener('input', updatePreview);
 
 function saveParsed() {
+  if (listening) { listening = false; try { rec.abort(); } catch (e) { /* ignorieren */ } setMic(false); }
   const { rows } = currentParse();
   if (!rows.length) { hint('Bitte einen Betrag nennen, z. B. 4,50 Bäcker', true); $('entry').focus(); return false; }
   lastBatch = rows.map(r => {
@@ -164,9 +167,7 @@ function finishListening() {
   setMic(false);
   rec = null;
   const { rows } = currentParse();
-  const needsDate = rows.some(r => r.spoken);
-  if (rows.length === 1 && !needsDate && rows[0].amount) { saveParsed(); }
-  else if (rows.length) { hint('Bitte prüfen und „Speichern“ tippen – oder den Text korrigieren.'); }
+  if (rows.length) { saveParsed(); }
   else if ($('entry').value.trim()) { hint('Betrag nicht erkannt – bitte korrigieren.', true); $('entry').focus(); }
 }
 function startSession() {
@@ -177,6 +178,7 @@ function startSession() {
   rec.maxAlternatives = 1;
   session = '';
   rec.onresult = e => {
+    if (!listening) return;
     let text = '';
     for (const res of e.results) text += res[0].transcript + ' ';
     session = text.trim();
@@ -217,45 +219,102 @@ function shiftMonth(delta) {
 $('prev').onclick = () => shiftMonth(-1);
 $('next').onclick = () => shiftMonth(1);
 
+// Übertragungen: jede gesendete Datei wird mit ihrem Inhalt dauerhaft aufbewahrt (Frühere Übertragungen).
+const monthName = ym => new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)) - 1, 1).toLocaleDateString('de-DE', { month: 'long', year: 'numeric' });
+function scopeEntries(scope) {
+  if (scope === 'month') return state.entries.filter(e => e.date.startsWith(viewMonth));
+  if (scope === 'all') return state.entries.slice();
+  return state.entries.filter(e => !e.sent);
+}
 function buildExport() {
-  const list = state.entries.filter(e => $('all').checked || !e.sent);
+  const scope = $('scope').value;
+  const list = scopeEntries(scope);
   if (!list.length) return null;
   const payload = {
     format: 'bargeld-erfassung', version: 1, person: state.person, exported_at: new Date().toISOString(),
     entries: list.map(e => ({ uid: e.uid, date: e.date, amount: e.amount, text: e.text })),
   };
-  return { payload, list };
+  const label = scope === 'month' ? monthName(viewMonth) : scope === 'all' ? 'Alles (Sicherung)' : 'Noch nicht übertragen';
+  return { payload, list, label };
 }
-function markSent(list) { const ids = new Set(list.map(e => e.uid)); state.entries.forEach(e => { if (ids.has(e.uid)) e.sent = true; }); save(); render(); }
+function recordExport(ex) {
+  const total = ex.list.reduce((s, e) => s + e.amount, 0);
+  state.exports.push({ id: uid(), at: ex.payload.exported_at, label: ex.label, count: ex.list.length, total, payload: ex.payload });
+  ex.list.forEach(x => { const e = state.entries.find(y => y.uid === x.uid); if (e) e.sent = true; });
+  save(); render();
+}
+function fileFor(payload, at) {
+  const who = (payload.person || '').toLowerCase().replace(/[^a-z0-9]+/g, '') || 'export';
+  const stamp = at.slice(0, 10) + '_' + at.slice(11, 16).replace(':', '');
+  return new File([JSON.stringify(payload, null, 1)], `bargeld_${stamp}_${who}.json`, { type: 'application/json' });
+}
+async function shareFile(file) {
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    await navigator.share({ files: [file], title: 'Bargeld' });
+  } else {
+    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(file), download: file.name });
+    document.body.append(a); a.click(); a.remove();
+  }
+}
+async function sharePayload(payload) {
+  try { await shareFile(fileFor(payload, payload.exported_at)); return true; }
+  catch (e) { if (e && e.name !== 'AbortError') hint('Teilen nicht möglich – nimm „Als Text kopieren“.', true); return false; }
+}
+async function copyPayload(payload) {
+  try { await navigator.clipboard.writeText(JSON.stringify(payload)); return true; }
+  catch (e) { hint('Kopieren nicht erlaubt.', true); return false; }
+}
 
 $('share').onclick = async () => {
   const ex = buildExport();
   if (!ex) { hint('Nichts zu übertragen.', true); return; }
-  const json = JSON.stringify(ex.payload, null, 1);
-  const name = `bargeld_${today()}_${state.person.toLowerCase().replace(/[^a-z0-9]+/g, '') || 'export'}.json`;
-  const file = new File([json], name, { type: 'application/json' });
-  try {
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      await navigator.share({ files: [file], title: 'Bargeld' });
-    } else {
-      const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(file), download: name });
-      document.body.append(a); a.click(); a.remove();
-    }
-    markSent(ex.list);
-    hint(`${ex.list.length} Einträge bereitgestellt`);
-  } catch (e) {
-    if (e && e.name !== 'AbortError') hint('Teilen nicht möglich – nimm „Als Text kopieren“.', true);
-  }
+  if (await sharePayload(ex.payload)) { recordExport(ex); hint(`${ex.list.length} Einträge bereitgestellt – du findest sie unter „Frühere Übertragungen“.`); }
 };
 $('copy').onclick = async () => {
   const ex = buildExport();
   if (!ex) { hint('Nichts zu übertragen.', true); return; }
-  try {
-    await navigator.clipboard.writeText(JSON.stringify(ex.payload));
-    markSent(ex.list);
-    hint(`${ex.list.length} Einträge kopiert – jetzt z. B. in eine Nachricht einfügen`);
-  } catch (e) { hint('Kopieren nicht erlaubt.', true); }
+  if (await copyPayload(ex.payload)) { recordExport(ex); hint(`${ex.list.length} Einträge kopiert – jetzt z. B. in eine Nachricht einfügen`); }
 };
+$('scope').onchange = renderScope;
+
+function renderScope() {
+  const sel = $('scope');
+  const keep = sel.value || 'open';
+  const open = scopeEntries('open').length, month = scopeEntries('month').length;
+  sel.textContent = '';
+  [['open', `Noch nicht übertragen (${open})`], ['month', `Ganzer Monat ${monthName(viewMonth)} (${month})`], ['all', `Alles als Sicherung (${state.entries.length})`]]
+    .forEach(([v, t]) => sel.append(Object.assign(document.createElement('option'), { value: v, textContent: t })));
+  sel.value = keep;
+}
+function renderHistory() {
+  const ul = $('exports');
+  ul.textContent = '';
+  const list = state.exports.slice().sort((a, b) => b.at.localeCompare(a.at));
+  $('history-title').textContent = `Frühere Übertragungen (${list.length})`;
+  if (!list.length) { ul.append(Object.assign(document.createElement('li'), { className: 'empty', textContent: 'Noch nichts übertragen.' })); return; }
+  for (const x of list) {
+    const li = document.createElement('li');
+    li.className = 'ex';
+    const when = new Date(x.at).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    const head = Object.assign(document.createElement('div'), { className: 'exh', textContent: `${when} · ${x.count} ${x.count === 1 ? 'Eintrag' : 'Einträge'} · ${eur(x.total)}` });
+    const sub = Object.assign(document.createElement('div'), { className: 'exs', textContent: x.label });
+    const btns = document.createElement('div');
+    btns.className = 'exb';
+    const again = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Erneut teilen' });
+    again.onclick = async () => { if (await sharePayload(x.payload)) hint('Erneut bereitgestellt.'); };
+    const copy = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Als Text' });
+    copy.onclick = async () => { if (await copyPayload(x.payload)) hint('Kopiert.'); };
+    btns.append(again, copy);
+    const det = document.createElement('details');
+    det.append(Object.assign(document.createElement('summary'), { textContent: 'Einträge ansehen' }));
+    const inner = document.createElement('ul');
+    inner.className = 'exi';
+    for (const e of x.payload.entries) inner.append(Object.assign(document.createElement('li'), { textContent: `${e.date.slice(8)}.${e.date.slice(5, 7)}. · ${e.text || '–'} · ${eur(e.amount)}` }));
+    det.append(inner);
+    li.append(head, sub, btns, det);
+    ul.append(li);
+  }
+}
 
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

@@ -38,3 +38,15 @@ li button{width:40px;margin:0;padding:6px;border:0;color:var(--mut)}
 .export{margin-top:20px}
 .export label{display:block;color:var(--mut);font-size:.85rem;margin:6px 0 12px}
 #pending{color:var(--mut);margin:0 0 8px;text-align:center}
+
+.scope{display:block;color:var(--mut);font-size:.85rem;margin:0 0 10px}
+select{width:100%;font:inherit;font-size:17px;padding:12px;margin-top:4px;border:1px solid var(--line);border-radius:12px;background:transparent;color:var(--fg)}
+#history{margin:6px 0 10px;color:var(--fg)}
+#history>summary{color:var(--mut);cursor:pointer;padding:6px 0}
+#exports{margin:0;padding:0}
+#exports li.ex{display:block;padding:12px 0}
+#exports li.empty{color:var(--mut);border:0}
+.exh{font-weight:600}.exs{color:var(--mut);font-size:.85rem;margin:2px 0 8px}
+.exb{display:flex;gap:8px}.exb button{flex:1;width:auto;white-space:nowrap;margin:0 0 8px;padding:9px;font-size:.9rem}
+.exi{margin:6px 0 0;padding:0;font-size:.85rem;color:var(--mut)}
+.exi li{display:block;padding:3px 0;border:0}

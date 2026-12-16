@@ -1,4 +1,4 @@
-const CACHE = 'bargeld-v3';
+const CACHE = 'bargeld-v4';
 const FILES = ['./', 'index.html', 'app.js', 'parse.js', 'style.css', 'manifest.webmanifest', 'icon-v2-180.png', 'icon-v2-192.png', 'icon-v2-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {

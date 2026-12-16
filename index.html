@@ -51,7 +51,13 @@
       <button id="share" class="primary">Teilen / Übertragen</button>
       <button id="copy">Als Text kopieren</button>
       <p id="pending"></p>
-      <label><input type="checkbox" id="all"> auch bereits übertragene Einträge senden</label>
+      <label class="scope">Was senden?
+        <select id="scope" aria-label="Was senden"></select>
+      </label>
+      <details id="history">
+        <summary id="history-title">Frühere Übertragungen</summary>
+        <ul id="exports"></ul>
+      </details>
       <button id="rename" class="link">Name ändern (<span id="who"></span>)</button>
     </div>
   </section>
