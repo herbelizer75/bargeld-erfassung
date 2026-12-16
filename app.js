@@ -157,15 +157,39 @@ $('form').onsubmit = ev => { ev.preventDefault(); if (saveParsed()) $('entry').f
 
 // Spracheingabe: Web Speech API (Safari). Läuft über Sprechpausen hinweg, bis erneut getippt wird.
 const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-let rec = null, listening = false, base = '', session = '';
+let rec = null, listening = false, base = '', session = '', sessionAlts = [], heard = [];
 function setMic(on) { listening = on; $('mic').classList.toggle('on', on); $('mic-label').textContent = on ? 'Ich höre zu … zum Beenden tippen' : 'Sprechen'; }
 function keyboardFallback(msg) {
   hint(msg || 'Spracheingabe hier nicht verfügbar – tippe auf das Mikrofon deiner Tastatur und sprich.', true);
   $('entry').focus();
 }
+function logRecognition() {
+  if (!heard.length) return;
+  const log = JSON.parse(localStorage.getItem('bargeld.log') || '[]');
+  const { rows } = currentParse();
+  log.push({ at: new Date().toISOString(), heard, text: $('entry').value.trim(), parsed: rows.map(r => [r.date, r.amount, r.text]) });
+  localStorage.setItem('bargeld.log', JSON.stringify(log.slice(-20)));
+  heard = [];
+  renderLog();
+}
+function renderLog() {
+  const log = JSON.parse(localStorage.getItem('bargeld.log') || '[]').slice().reverse();
+  $('log-title').textContent = `Erkennungsprotokoll (${log.length})`;
+  const ul = $('log');
+  ul.textContent = '';
+  for (const x of log) {
+    const li = document.createElement('li');
+    li.textContent = `${new Date(x.at).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}\nGehört: ${x.heard.map(r => r.join(' | ')).join(' // ')}\nVerstanden: ${x.parsed.map(p => `${p[0]} ${p[1]} ${p[2]}`).join('; ') || '–'}`;
+    ul.append(li);
+  }
+}
+$('log-copy').onclick = async () => {
+  try { await navigator.clipboard.writeText(document.getElementById('log').innerText); hint('Protokoll kopiert.'); } catch (e) { hint('Kopieren nicht erlaubt.', true); }
+};
 function finishListening() {
   setMic(false);
   rec = null;
+  logRecognition();
   const { rows } = currentParse();
   if (rows.length) { saveParsed(); }
   else if ($('entry').value.trim()) { hint('Betrag nicht erkannt – bitte korrigieren.', true); $('entry').focus(); }
@@ -175,13 +199,22 @@ function startSession() {
   rec.lang = 'de-DE';
   rec.interimResults = true;
   rec.continuous = true;
-  rec.maxAlternatives = 1;
+  rec.maxAlternatives = 3;
   session = '';
+  sessionAlts = [];
   rec.onresult = e => {
     if (!listening) return;
-    let text = '';
-    for (const res of e.results) text += res[0].transcript + ' ';
-    session = text.trim();
+    // Manche iOS-Versionen liefern wachsende Wiederholungen derselben Äußerung: nur die längste behalten.
+    const parts = [];
+    for (const res of e.results) {
+      const t = res[0].transcript.trim();
+      if (!t) continue;
+      const last = parts[parts.length - 1];
+      if (last && (t.toLowerCase().startsWith(last.toLowerCase()) || last.toLowerCase().startsWith(t.toLowerCase()))) parts[parts.length - 1] = t.length >= last.length ? t : last;
+      else parts.push(t);
+    }
+    session = parts.join(' ');
+    sessionAlts = [...e.results].map(res => [...res].map(a => a.transcript.trim()));
     $('entry').value = (base + ' ' + session).trim();
     updatePreview();
   };
@@ -195,6 +228,7 @@ function startSession() {
     }
   };
   rec.onend = () => {
+    if (sessionAlts.length) heard.push(...sessionAlts);
     base = ($('entry').value || '').trim();
     if (listening) { setTimeout(() => { if (listening) { try { startSession(); rec.start(); } catch (e) { finishListening(); } } }, 150); }
     else finishListening();
@@ -209,6 +243,7 @@ $('mic').onclick = () => {
   try { rec.start(); setMic(true); } catch (e) { setMic(false); keyboardFallback(); }
 };
 renderDateChip();
+renderLog();
 
 function shiftMonth(delta) {
   const [y, m] = viewMonth.split('-').map(Number);

@@ -129,6 +129,7 @@
       if (decimal) { explicit = true; if (isEuro(n1)) end++; }
       else if (isEuro(n1)) {
         explicit = true; end++;
+        if (items[end] && items[end].kind === 'w' && items[end].l === 'und' && numOf(items[end + 1]) !== null && Number.isInteger(numOf(items[end + 1])) && numOf(items[end + 1]) < 100) end++;
         const c = numOf(items[end]);
         if (c !== null && Number.isInteger(c) && c >= 0 && c < 100 && !isEuro(items[end + 1]) && !isDecimal(items[end])) {
           amount = a + c / 100; end++;
