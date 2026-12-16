@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#2f6f4f">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="apple-touch-icon" href="icon-v2-180.png">
 <link rel="stylesheet" href="style.css">
 <title>Bargeld</title>
 </head>
@@ -28,13 +28,14 @@
         <svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path fill="currentColor" d="M12 15a4 4 0 0 0 4-4V6a4 4 0 0 0-8 0v5a4 4 0 0 0 4 4Zm6-4a1 1 0 1 0-2 0 4 4 0 0 1-8 0 1 1 0 1 0-2 0 6 6 0 0 0 5 5.91V19H9a1 1 0 1 0 0 2h6a1 1 0 1 0 0-2h-2v-2.09A6 6 0 0 0 18 11Z"/></svg>
         <span id="mic-label">Sprechen</span>
       </button>
-      <input id="entry" type="text" placeholder="oder tippen: 4,50 Bäcker" aria-label="Betrag und wofür" enterkeyhint="done" autocapitalize="sentences">
-      <p id="preview" aria-live="polite"></p>
+      <textarea id="entry" rows="2" placeholder="Sprechen oder tippen, z. B. „gestern 4,50 Bäcker, 60 Euro Tanken“" aria-label="Datum, Betrag und wofür" autocapitalize="sentences"></textarea>
+      <div id="preview" aria-live="polite"></div>
+      <p id="datechip" hidden><span id="datechip-text"></span> <button type="button" id="datechip-reset" class="undo">auf heute</button></p>
       <details>
-        <summary>Anderes Datum</summary>
-        <input id="date" type="date" aria-label="Datum">
+        <summary>Datum festlegen</summary>
+        <input id="date" type="date" aria-label="Datum für Einträge ohne Datumsangabe">
       </details>
-      <button type="submit" class="primary">Speichern</button>
+      <button type="submit" id="save" class="primary">Speichern</button>
       <p id="hint" role="status"></p>
     </form>
 

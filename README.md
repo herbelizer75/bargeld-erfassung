@@ -8,10 +8,16 @@ Kleine Offline-App zum Erfassen von Barausgaben. Die Daten bleiben im Browser de
 3. App öffnen, Vornamen eingeben. Fertig.
 
 ## Benutzen
-**Sprechen:** Mikrofon-Taste antippen und z. B. „vier Euro fünfzig Bäcker“ sagen. Beim Antippen oder nach einer Sprechpause wird gespeichert (mit „Rückgängig“ für ein paar Sekunden). Erkennt die App keinen Betrag, bleibt der Text zum Korrigieren im Feld.
-**Tippen:** `4,50 Bäcker` in das Feld, **Speichern**. Betrag und Text dürfen in beliebiger Reihenfolge stehen („Bäcker 4,50“, „3 Euro für Eis“, „50 Cent Parkautomat“).
-Mit „Anderes Datum“ lässt sich nachtragen.
-**Falls die Mikrofon-Taste auf dem iPhone nicht reagiert** (je nach iOS-Version in Home-Bildschirm-Apps eingeschränkt): auf das Mikrofon der Tastatur tippen und ins Feld diktieren, dann Speichern. Die Auswertung ist dieselbe.
+**Sprechen:** Mikrofon-Taste antippen und frei sprechen – die Aufnahme läuft über Sprechpausen hinweg weiter, bis du erneut tippst. Beispiele:
+- „4,50 Bäcker“ · „Eis für 3 Euro“ · „50 Cent Parkautomat“
+- „gestern Bäcker vier Euro fünfzig und dann Tanken 60 Euro und Parkplatz 2 Euro“ (mehrere Einträge in einem Rutsch)
+- „vorgestern Eis 3 Euro, gestern Kaffee 2,80“ (Datum je Eintrag)
+- Datumsangaben: heute, gestern, vorgestern, vor drei Tagen, am Montag / letzten Mittwoch, am 12.12., am 12. Dezember, am zwölften Dezember.
+
+Unter dem Feld steht, wie die App den Text verstanden hat (Datum · Zweck · Betrag). Ein einzelner Eintrag ohne Datum wird sofort gespeichert; bei mehreren oder bei Datumsangaben prüfst du erst und tippst **Speichern**. Falsch verstanden? Den Text im Feld korrigieren, die Vorschau passt sich an. „Rückgängig“ entfernt die zuletzt gespeicherten Einträge.
+**Datum bleibt:** Hast du ein Datum genannt (z. B. „gestern“), landen weitere Einträge ohne Datumsangabe weiter auf diesem Tag. Das zeigt ein Hinweis; „auf heute“ setzt zurück.
+**Tippen:** dieselbe Schreibweise im Feld, **Speichern**. Mit „Datum festlegen“ kann man den Tag auch per Kalender wählen.
+**Falls die Mikrofon-Taste auf dem iPhone nicht reagiert** (je nach iOS-Version in Home-Bildschirm-Apps eingeschränkt): auf das Mikrofon der Tastatur tippen und ins Feld diktieren. Die Auswertung ist dieselbe.
 
 Die Analyse der Kategorie passiert erst beim Import am PC.
 
