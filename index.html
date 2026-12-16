@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bargeld">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#2f6f4f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css">
+<title>Bargeld</title>
+</head>
+<body>
+<main id="app">
+  <section id="setup" hidden>
+    <h1>Willkommen</h1>
+    <p>Wie heißt du? Der Name wird beim Übertragen mitgeschickt, damit klar ist, wer die Ausgaben erfasst hat.</p>
+    <input id="name" type="text" autocomplete="given-name" placeholder="Vorname" aria-label="Vorname">
+    <button id="save-name" class="primary">Los geht’s</button>
+  </section>
+
+  <section id="main" hidden>
+    <form id="form" autocomplete="off">
+      <input id="amount" type="text" inputmode="decimal" placeholder="Betrag" aria-label="Betrag in Euro" enterkeyhint="next">
+      <input id="text" type="text" placeholder="Wofür? (z. B. Bäcker)" aria-label="Wofür" enterkeyhint="done">
+      <details>
+        <summary>Anderes Datum</summary>
+        <input id="date" type="date" aria-label="Datum">
+      </details>
+      <button type="submit" class="primary">Speichern</button>
+      <p id="hint" role="status"></p>
+    </form>
+
+    <div class="month">
+      <button id="prev" aria-label="Vormonat">‹</button>
+      <strong id="month-label"></strong>
+      <button id="next" aria-label="Nächster Monat">›</button>
+    </div>
+    <p id="sum"></p>
+    <ul id="list"></ul>
+
+    <div class="export">
+      <button id="share" class="primary">Teilen / Übertragen</button>
+      <button id="copy">Als Text kopieren</button>
+      <p id="pending"></p>
+      <label><input type="checkbox" id="all"> auch bereits übertragene Einträge senden</label>
+      <button id="rename" class="link">Name ändern (<span id="who"></span>)</button>
+    </div>
+  </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
